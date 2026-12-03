@@ -3,6 +3,16 @@ module ArrayInterfaceTrackerExt
 using ArrayInterface
 import Tracker
 
+function ArrayInterface.untracked_zero(::Type{<:Tracker.TrackedReal{T}}) where {T}
+    ArrayInterface.untracked_zero(T)
+end
+function ArrayInterface.untracked_zero(x::Tracker.TrackedReal)
+    ArrayInterface.untracked_zero(Tracker.data(x))
+end
+function ArrayInterface.untracked_zero(x::Tracker.TrackedArray)
+    ArrayInterface.untracked_zero(Tracker.data(x))
+end
+
 ArrayInterface.ismutable(::Type{<:Tracker.TrackedArray}) = false
 ArrayInterface.ismutable(T::Type{<:Tracker.TrackedReal}) = false
 ArrayInterface.can_setindex(::Type{<:Tracker.TrackedArray}) = false

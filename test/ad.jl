@@ -1,4 +1,53 @@
 using ArrayInterface, ReverseDiff, Tracker, Test, JLArrays
+using ArrayInterface: untracked_zero
+using ForwardDiff: ForwardDiff, Dual
+using Unitful: Quantity, dimension, @u_str
+
+@testset "untracked_zero" begin
+    tracked = (ReverseDiff.track(2.0f0), Tracker.TrackedReal(2.0f0), Dual(2.0f0, 1.0f0))
+    for x in (2.0f0, tracked..., map(x -> Dual(x, x), tracked)...)
+        @test @inferred(untracked_zero(x)) === 0.0f0
+        @test @inferred(untracked_zero(typeof(x))) === 0.0f0
+        @test untracked_zero(complex(x, x)) === complex(0.0f0, 0.0f0)
+        @test untracked_zero(typeof(complex(x, x))) === complex(0.0f0, 0.0f0)
+
+        quantity = x * u"cm"
+        @test untracked_zero(quantity) === 0.0f0u"cm"
+        @test untracked_zero(typeof(quantity)) === 0.0f0u"cm"
+    end
+    temperature = Dual(20.0f0, 1.0f0) * u"°C"
+    @test untracked_zero(temperature) === zero(20.0f0u"°C")
+    @test untracked_zero(typeof(temperature)) === zero(typeof(20.0f0u"°C"))
+    @test untracked_zero(Quantity{typeof(tracked[3]), dimension(1u"cm")}) === 0.0f0u"m"
+    @test untracked_zero(fill(tracked[3] * u"cm", 2)) == [0.0f0u"cm", 0.0f0u"cm"]
+
+    data = reshape(Float32.(1:6), 2, 3)
+    for prototype in (
+        data, ReverseDiff.track(data), Tracker.TrackedArray(data),
+        map(x -> fill(x, 2, 3), tracked)...
+    )
+        z = @inferred untracked_zero(prototype)
+        @test z isa Matrix{Float32}
+        @test axes(z) == axes(prototype)
+        @test all(iszero, z)
+        z[1] = -1.0f0
+        @test prototype[1] != -1.0f0
+    end
+    empty = Matrix{typeof(tracked[1])}(undef, 0, 3)
+    @test untracked_zero(empty) isa Matrix{Float32}
+    @test size(untracked_zero(empty)) == (0, 3)
+
+    gpu = Tracker.TrackedArray(JLArray(data))
+    gpu_zero = untracked_zero(gpu)
+    @test gpu_zero isa JLArray{Float32, 2}
+    @test Array(gpu_zero) == zeros(Float32, size(data))
+
+    f(x) = x * untracked_zero(x) + 2.0f0 * x
+    @test ForwardDiff.derivative(f, 3.0f0) == 2.0f0
+    @test ReverseDiff.gradient(x -> f(only(x)), [3.0f0]) == [2.0f0]
+    @test Tracker.data(only(Tracker.gradient(f, 3.0f0))) == 2.0f0
+end
+
 x = ReverseDiff.track([4.0])
 @test ArrayInterface.aos_to_soa(x) isa ReverseDiff.TrackedArray
 x = reshape([ReverseDiff.track(rand(1, 1, 1))[1]], 1, 1, 1)

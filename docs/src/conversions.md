@@ -11,4 +11,5 @@ ArrayInterface.promote_eltype
 ArrayInterface.restructure
 ArrayInterface.safevec
 ArrayInterface.has_trivial_array_constructor
+ArrayInterface.untracked_zero
 ```
