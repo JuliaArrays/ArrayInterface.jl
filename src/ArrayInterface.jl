@@ -612,6 +612,30 @@ safevec(v::Number) = v
 safevec(v::AbstractVector) = v
 
 """
+    untracked_zero(x)
+    untracked_zero(T::Type)
+
+Return zero using the primal representation of `x` or `T`. AD integrations
+can specialize this function to unwrap their tracked values and types. Nested
+supported wrappers are unwrapped recursively.
+
+For arrays with a concrete numeric element type, return a zero array with the
+same shape. When the primal element type differs, allocate with
+`similar(x, typeof(untracked_zero(eltype(x))))`. Other inputs follow `zero`.
+"""
+untracked_zero(x) = zero(x)
+untracked_zero(::Type{Complex{T}}) where {T} = complex(untracked_zero(T))
+function untracked_zero(x::Complex)
+    return complex(untracked_zero(real(x)), untracked_zero(imag(x)))
+end
+function untracked_zero(x::AbstractArray)
+    T = eltype(x)
+    (isconcretetype(T) && T <: Number) || return zero(x)
+    z = untracked_zero(T)
+    return typeof(z) === T ? zero(x) : fill!(similar(x, typeof(z)), z)
+end
+
+"""
     zeromatrix(u::AbstractVector)
 
 Creates the zero'd matrix version of `u`. Note that this is unique because
@@ -1037,7 +1061,7 @@ end
     eval(Expr(:public,
         # conversions
         :aos_to_soa, :promote_eltype, :restructure, :safevec,
-        :has_trivial_array_constructor,
+        :has_trivial_array_constructor, :untracked_zero,
         # indexing traits
         :can_avx, :can_change_size, :can_setindex, :fast_scalar_indexing,
         :ismutable, :ndims_index, :ndims_shape, :defines_strides,
