@@ -3,6 +3,16 @@ module ArrayInterfaceReverseDiffExt
 using ArrayInterface
 import ReverseDiff
 
+function ArrayInterface.untracked_zero(::Type{<:ReverseDiff.TrackedReal{V}}) where {V}
+    ArrayInterface.untracked_zero(V)
+end
+function ArrayInterface.untracked_zero(x::ReverseDiff.TrackedReal)
+    ArrayInterface.untracked_zero(ReverseDiff.value(x))
+end
+function ArrayInterface.untracked_zero(x::ReverseDiff.TrackedArray)
+    ArrayInterface.untracked_zero(ReverseDiff.value(x))
+end
+
 ArrayInterface.ismutable(::Type{<:ReverseDiff.TrackedArray}) = false
 ArrayInterface.ismutable(T::Type{<:ReverseDiff.TrackedReal}) = false
 ArrayInterface.can_setindex(::Type{<:ReverseDiff.TrackedArray}) = false
