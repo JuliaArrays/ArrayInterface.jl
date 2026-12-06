@@ -211,6 +211,7 @@ function can_change_size(::Type{T}) where {T}
     is_forwarding_wrapper(T) ? can_change_size(parent_type(T)) : false
 end
 can_change_size(::Type{<:Vector}) = true
+can_change_size(::Type{<:BitVector}) = true
 can_change_size(::Type{<:AbstractDict}) = true
 can_change_size(::Type{<:Base.ImmutableDict}) = false
 

@@ -93,6 +93,9 @@ end
 @testset "can_change_size" begin
     @test ArrayInterface.can_change_size([1])
     @test ArrayInterface.can_change_size(Vector{Int})
+    @test ArrayInterface.can_change_size(falses(2))
+    @test ArrayInterface.can_change_size(BitVector)
+    @test !ArrayInterface.can_change_size(BitMatrix)
     @test ArrayInterface.can_change_size(Dict{Symbol,Any})
     @test !ArrayInterface.can_change_size(Base.ImmutableDict{Symbol,Int64})
     @test !ArrayInterface.can_change_size(Tuple{})
