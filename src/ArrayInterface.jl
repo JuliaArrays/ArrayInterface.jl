@@ -100,6 +100,22 @@ function promote_eltype(::Type{Array{T, N}}, ::Type{T2}) where {T, T2, N}
     Array{promote_type(T, T2), N}
 end
 
+for W in (Symmetric, Hermitian, UpperTriangular, LowerTriangular,
+          UnitUpperTriangular, UnitLowerTriangular, Diagonal, Bidiagonal,
+          Tridiagonal, SymTridiagonal)
+    @eval function promote_eltype(::Type{<:$W{T,A}}, ::Type{T2}) where {T,A,T2}
+        A2 = promote_eltype(A, T2)
+        return $W{eltype(A2),A2}
+    end
+end
+
+for (W, f) in ((Transpose, transpose), (Adjoint, adjoint))
+    @eval function promote_eltype(::Type{<:$W{T,A}}, ::Type{T2}) where {T,A,T2}
+        A2 = promote_eltype(A, T2)
+        return $W{Base.promote_op($f, eltype(A2)),A2}
+    end
+end
+
 """
     buffer(x)
 

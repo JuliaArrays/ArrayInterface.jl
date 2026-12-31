@@ -1,9 +1,18 @@
 module ArrayInterfaceSparseArraysExt
 
+import ArrayInterface
 import ArrayInterface: buffer, has_sparsestruct, issingular, findstructralnz, same_sparsity_structure, bunchkaufman_instance, DEFAULT_CHOLESKY_PIVOT, cholesky_instance, ldlt_instance, lu_instance, qr_instance
 using ArrayInterface.LinearAlgebra
 using SparseArrays
 using SparseArrays: AbstractSparseMatrixCSC, getcolptr, rowvals
+
+function ArrayInterface.promote_eltype(::Type{SparseMatrixCSC{T,Ti}}, ::Type{T2}) where {T,Ti,T2}
+    return SparseMatrixCSC{promote_type(T, T2),Ti}
+end
+
+function ArrayInterface.promote_eltype(::Type{SparseVector{T,Ti}}, ::Type{T2}) where {T,Ti,T2}
+    return SparseVector{promote_type(T, T2),Ti}
+end
 
 buffer(x::SparseMatrixCSC) = getfield(x, :nzval)
 buffer(x::SparseVector) = getfield(x, :nzval)

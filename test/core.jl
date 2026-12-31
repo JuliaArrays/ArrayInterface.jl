@@ -8,6 +8,35 @@ using Random
 using SparseArrays
 using Test
 
+@testset "promote_eltype for structured arrays" begin
+    v = Float32[1, 2, 3]
+    m = reshape(Float32.(1:9), 3, 3)
+    wrappers = (
+        transpose, adjoint, Symmetric, Hermitian, UpperTriangular, LowerTriangular,
+        UnitUpperTriangular, UnitLowerTriangular,
+    )
+    for wrap in wrappers
+        @test ArrayInterface.promote_eltype(typeof(wrap(m)), Float64) ===
+            typeof(wrap(Float64.(m)))
+    end
+    for wrap in (transpose, adjoint, Diagonal)
+        @test ArrayInterface.promote_eltype(typeof(wrap(v)), ComplexF64) ===
+            typeof(wrap(ComplexF64.(v)))
+    end
+    for wrap in (v -> Bidiagonal(v, v[1:2], :U),
+                 v -> Tridiagonal(v[1:2], v, v[1:2]),
+                 v -> SymTridiagonal(v, v[1:2]))
+        @test ArrayInterface.promote_eltype(typeof(wrap(v)), Float64) ===
+            typeof(wrap(Float64.(v)))
+    end
+    sv = convert(SparseVector{Float32,Int32}, sparsevec(v))
+    sm = convert(SparseMatrixCSC{Float32,Int32}, sparse(m))
+    @test ArrayInterface.promote_eltype(typeof(sv), Float64) === SparseVector{Float64,Int32}
+    @test ArrayInterface.promote_eltype(typeof(sm), Float64) === SparseMatrixCSC{Float64,Int32}
+    @test ArrayInterface.promote_eltype(typeof(adjoint(sm)), Float64) ===
+        typeof(adjoint(convert(SparseMatrixCSC{Float64,Int32}, sm)))
+end
+
 # ensure we are correctly parsing these
 ArrayInterface.@assume_effects :total foo(x::Bool) = x
 ArrayInterface.@assume_effects bar(x::Bool) = x
